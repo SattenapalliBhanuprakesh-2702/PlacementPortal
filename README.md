@@ -291,7 +291,7 @@ Once the secure terminal shell session was active on the instances, the environm
 Codebase Deployment: Cloned the enterprise repository directly into the compute directory structure and resolved production dependency trees:
 
 Bash
-git clone [https://github.com/sattenapallibhanuprakash/AWS-PlacementPortal-main.git](https://github.com/sattenapallibhanuprakash/AWS-PlacementPortal-main.git)
+git clone [https://github.com/sattenapallibhanuprakash/PlacementPortal.git](https://github.com/sattenapallibhanuprakash/PlacementPortal.git)
 cd AWS-PlacementPortal-main/placement-portal/backend/
 npm install --production
 Mongoose Context Configuration: Formatted a secure environment configuration mapping local runtime configurations to the remote PlacementPortal-DB MongoDB Atlas connection string.
