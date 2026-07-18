@@ -237,3 +237,92 @@ Rather than leaving the database ports open to automated internet crawling, acce
 *   **Zero-Knowledge Credential Security:** Passwords undergo a security transformation using standard work-factor algorithms before hitting persistent cloud disks. As shown in the active collection screens, entries are mutated into high-entropy cryptographic hashes, ensuring that compromised database files do not leak plaintext authorization profiles.
 
 --------------------------------------------------------------------------
+
+---
+
+## 🖥️ Compute Provisioning, Secure IAM Governance & Ingress Load Balancing
+
+To scale the dynamic MERN backend service while completely removing direct public internet exposure, a highly available compute plane was engineered. This configuration pairs isolated **Amazon EC2 Instances** with stateful **AWS Identity and Access Management (IAM)** controls and an **Application Load Balancer (ALB)** cluster proxy target framework.
+
+---
+
+### 1. Isolated Private Compute Provisioning (EC2 Core)
+The processing runtime runs encapsulated inside isolated virtual environments partitioned across distinct physical availability zones to achieve complete environmental failure isolation.
+
+![EC2 Server Instance Node A Configuration](./images/ec2-2.png)
+![EC2 Server Instance Node B Configuration](./images/ec2-1.png)
+
+*   **Instance Classing Strategy:** Provisioned two high-efficiency **t3.micro** compute instances named `PlacementPortal-Backend-Server-AZ-A` (`i-0b0c2a0e56713c442`) and `PlacementPortal-Backend-Server-AZ-B` (`i-0300bb77782e635f8`).
+*   **Zero-Trust Subnet Placement:** Evaluated and dropped the nodes explicitly inside the secure private subnet boundaries:
+    *   Server A: `PlacementPortal-Priv-Subnet-AZ-A` (`subnet-095b18e8902aab827`) mapping internal IP `10.0.11.209`.
+    *   Server B: `PlacementPortal-Priv-Subnet-AZ-B` (`subnet-01800cf7af4705ae6`) mapping internal IP `10.0.12.21`.
+*   **Ingress Network Blindness:** Both instances operate without any public IPv4 addresses or public DNS endpoint records assigned. They are fully hidden from direct internet-wide network scanners.
+
+---
+
+### 2. Identity Governance & Systems Manager Access Setup (IAM Role)
+To implement a keys-free management standard, programmatic access profiles were engineered to safely link compute assets to structural management layers.
+
+![IAM Role Strategy and Core Management Policies](./images/IAM-Role.png)
+
+*   **Instance Profile Engineering:** Created a dedicated IAM Execution Role named `PlacementPortal-EC2-Logging-Role` to manage secure communications between the instances and internal AWS endpoints.
+*   **Policy Bindings:** Enforced strict policy mappings by attaching core managed privilege vectors directly to the profile:
+    *   `AmazonSSMManagedInstanceCore`: Grants the core systems execution permissions necessary to establish shell channels without managing SSH keys or provisioning intermediate bastion jump boxes.
+    *   `CloudWatchAgentServerPolicy`: Grants the host permission to push system-level infrastructure logs directly up to the global log aggregators.
+*   **Compute Profile Attachment:** Linked this profile directly to the running compute servers. The underlying hypervisor pushes rotating temporal credentials directly into the instances, completely avoiding the risk of placing hardcoded security credentials on persistent root storage disks.
+
+---
+
+### 3. Keyless Operational Shell Interactivity (Systems Manager Session Manager)
+Because the instances reside entirely inside private subnets without incoming public network exposure, standard SSH access over Port 22 is completely disabled. Remote configuration tasks are handled securely through an encrypted management tunnel.
+
+#### A. Secure Infrastructure Connection Protocol
+1. **SSM Agent Handshake:** The background `amazon-ssm-agent` daemon running inside the EC2 operating system reads the attached `PlacementPortal-EC2-Logging-Role` profile.
+2. **Reverse Tunnel Initiation:** The agent establishes a secure outbound connection to the regional **AWS Systems Manager (SSM)** service endpoint using the NAT Gateway pathway.
+3. **Session Activation:** Instead of opening ports in the security groups, administrators trigger connections from the AWS Console. SSM authenticates the console user's credentials and safely attaches a secure terminal shell straight to the instance via the existing outbound reverse tunnel.
+
+#### B. Post-Connection Configuration Workflows
+Once the secure terminal shell session was active on the instances, the environment was configured for production deployment through the following execution lifecycle steps:
+1. **OS Optimization & Package Provisioning:** Updated local package managers and pulled core compilation runtimes down through the NAT Gateway:
+   ```bash
+   sudo apt-get update -y
+   sudo apt-get install -y nodejs npm git
+
+Codebase Deployment: Cloned the enterprise repository directly into the compute directory structure and resolved production dependency trees:
+
+Bash
+git clone [https://github.com/sattenapallibhanuprakash/AWS-PlacementPortal-main.git](https://github.com/sattenapallibhanuprakash/AWS-PlacementPortal-main.git)
+cd AWS-PlacementPortal-main/placement-portal/backend/
+npm install --production
+Mongoose Context Configuration: Formatted a secure environment configuration mapping local runtime configurations to the remote PlacementPortal-DB MongoDB Atlas connection string.
+
+Daemon Lifecycle Management: Instanced the Express backend runtime using the local PM2 process control configurations array:
+
+Bash
+npm install -g pm2
+pm2 start ecosystem.config.js
+pm2 startup && pm2 save
+This setup binds the processes to listen on host internal network loop paths over Port 5000 under an active online self-healing process loop.
+
+4. Hypervisor-Level Security Enforcement (Security Groups)
+Distributed firewalls isolate the computing core by restricting resource connectivity paths strictly to the ingress routing infrastructure.
+
+Targeted Port Isolation: The instance firewall controls strictly block access to the backend process port range (Port 5000), rejecting direct external connection strings.
+
+Security Group Reference Rules: The inbound rule matrix sets the Application Load Balancer's specific security profile (sg-0922cc165273b6573) as the only valid source. This ensures that any incoming packet must first be validated, inspected, and distributed by the reverse proxy layer before it can touch the backend process.
+
+5. High-Availability Ingress Traffic Routing (ALB & Target Groups)
+The entry plane decouples direct public connections, transforming incoming client sessions into internal balancing steps across the compute cluster targets.
+
+ALB Core Configuration: Provisioned an internet-facing Application Load Balancer named PlacementPortal-Prod-ALB inside the PlacementPortal-VPC framework (vpc-00a4f731e3c6ae031). The asset sits across both public network DMZ zones (subnet-0cf55a437ea9db132 and subnet-0e7415d3f4bede5c2).
+
+Listener Logic: Bound a clear public listener rule monitoring HTTP (Port 80) traffic. It captures public requests redirected from the CloudFront CDN edge and routes them to the backend compute group.
+
+6. Cluster Target Health Group Verification
+The proxy routing layer uses automated cluster probing to continuously verify target responsiveness, ensuring that traffic is only sent to functional nodes.
+
+Logical Cluster Aggregation: Created a target group named PlacementPortal-Backend-TG configured to route traffic to instance targets over HTTP Port 5000.
+
+Active Target Mapping: Registered both computing nodes (i-0300bb77782e635f8 and i-0b0c2a0e56713c442) inside the target array.
+
+Health Status Verification: The ALB runs periodic query checks against the designated application endpoint. Both instances show a stable, green Healthy status signature across both availability zones. This confirms that the Node.js application is actively processing operations behind the protective firewall layer.
