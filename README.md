@@ -240,6 +240,42 @@ Rather than leaving the database ports open to automated internet crawling, acce
 
 ---
 
+## 🪣 Static Asset Architecture & Secure Object Storage (Amazon S3)
+
+To deliver a high-performance, decoupled frontend interface for the Placement Portal application, the static presentation tier was externalized from the computing nodes and deployed directly to **Amazon Simple Storage Service (S3)**. This architecture ensures maximum availability, global scalability, and zero resource consumption on the core backend server instances.
+
+---
+
+### 1. Object Storage Container & Directory Structure
+The application's web binaries, routing elements, layouts, and asset directories are encapsulated inside a globally unique object storage container.
+
+![Amazon S3 Bucket Object Management Matrix](./images/Screenshot%202026-07-18%20224917.png)
+
+*   **Bucket Provisioning Strategy:** Created a production-grade, general-purpose S3 bucket named `placementportal-frontend-static`.
+*   **Asset Distribution & Type Mapping:** Uploaded and structured a total of 12 critical application objects using the **Standard Storage Class** to guarantee $99.999999999\%$ data durability. The core application pages are deployed as discrete objects:
+    *   `admin.html` (38.2 KB) – Administrative configuration dashboard console.
+    *   `applied-jobs.html` (6.3 KB) – Student tracking panel for monitoring real-time recruitment applications.
+    *   `dashboard.html` (2.0 KB) – Core workspace hub interface serving post-authentication components.
+*   **Nested Dependency Subdirectories:** Structured separate structural storage prefixes (folders) within the bucket namespace, including `css/` and `fixtures/`, ensuring that compiled presentation stylesheets and static data frameworks maintain exact structural parity with local production builds.
+
+---
+
+### 2. Perimeter Access Controls & Origin Shielding (Bucket Policy)
+To enforce strict defense-in-depth security principles, the object assets are isolated from the public internet using a rigorous **Origin Access Control (OAC)** access policy grid.
+
+![Amazon S3 Resource IAM Access Control Policy Block](./images/Screenshot%202026-07-18%20224933.png)
+
+*   **Block Public Access Isolation:** The structural **Block Public Access settings are explicitly turned ON** for this bucket. This setting drops all broad anonymous public internet requests, effectively mitigating risks associated with misconfigured object access control lists (ACLs).
+*   **Least-Privilege Resource Access Control:** Implemented an enterprise-grade JSON IAM resource policy block (`PolicyForCloudFrontPrivateContent`) that locks down object visibility strictly to the global edge network proxy:
+    *   **Trusted Principal Control:** The policy strictly restricts target validation permissions by binding the `Principal` entity explicitly to the internal AWS CloudFront service footprint (`cloudfront.amazonaws.com`).
+    *   **Granular Action Scoping:** The security statement isolates permissible commands strictly to `s3:GetObject` workflows, ensuring no external entity can delete, list, or overwrite resources.
+    *   **Cryptographic Conditional Binding:** Evaluates incoming request variables using a strict `StringEquals` condition framework. The entry path will automatically drop any request unless it explicitly originates from the designated, authorized corporate distribution ARN footprint:
+        `arn:aws:cloudfront::158018604785:distribution/E1N1UC6XAQQU29`
+
+This decoupled architecture guarantees that the application front-end bundles are served at ultra-low latency via the regional edge cache arrays, while keeping the data storage tier entirely walled off from malicious scanning networks.
+
+---
+
 ## 🖥️ Compute Provisioning, Secure IAM Governance & Ingress Load Balancing
 
 To scale the dynamic MERN backend service while completely removing direct public internet exposure, a highly available compute plane was engineered. This configuration pairs isolated **Amazon EC2 Instances** with stateful **AWS Identity and Access Management (IAM)** controls and an **Application Load Balancer (ALB)** cluster proxy target framework.
@@ -383,7 +419,19 @@ The ultimate validation step confirms that backend interactions write changes di
 
 -----------------------------------------------------------------------------------------------
 
----
+
+
+### 🔍 System Verification Flow Breakdown
+
+The deployment validation video records the following operational milestones across the infrastructure:
+
+*   **Secure Public Edge Access:** Demonstrates initial client routing using the custom production URL domain (`https://placementportal.bhanuprakash.me`), verifying that the browser successfully establishes an encrypted public transport handshake backed by the custom **AWS Certificate Manager (ACM)** trust chains.
+*   **Transactional Ingress Execution:** Captures the student account registration workflow (`bhanuprakash`, `test123456789@gmail.com`). This dynamic request traverses the public network perimeter, routes through the asymmetric layers of the **Application Load Balancer (ALB)**, and safely passes to the Node.js application instances operating inside the isolated private compute subnets.
+*   **Dynamic State & Context Management:** Illustrates successful user login, dashboard landing metrics hydration, and authenticated state traversal across the `Your Profile` configuration studio panels.
+*   **Persistent Infrastructure Hook Verification:** The walkthrough closes with an explicit verification look inside the backend storage cluster via the **MongoDB Atlas Data Explorer**. Locating the newly registered document object with its corresponding unique `ObjectId` and cryptographically hashed password **conclusively validates successful end-to-end data persistence across the secure VPC architecture.**
+
+-----------------------------------------------------
+
 
 ## 🛠️ Architectural Challenges, Incident Resolutions & Technical Takeaways
 
@@ -425,3 +473,5 @@ Transitioning an enterprise MERN application framework from a volatile local dep
 *   **High-Availability Ingress Architecture:** Developed deep expertise in configuring highly resilient cluster environments across discrete geographical zones (**Multi-AZ Deployment**). Gained hands-on experience registering targeted node arrays and implementing active application health probing on the ALB to automate cluster failovers.
 *   **Process Daemon Hardening:** Gained proficiency in headless Linux server administration and service lifecycle management by utilizing **PM2 Process Managers**. Engineered self-healing production running environments configured to auto-restart upon script exceptions and maintain constant application availability under load.
 *   **Zero-Trust Security Design:** Cultivated an infrastructure-as-security mindset by structurally isolating cloud network boundaries. Mastered the dependencies regulating CIDR block design, public/private DMZ subnet separation, deterministic route tables, stateful firewalls, and credential-free IAM role token distribution.
+
+
